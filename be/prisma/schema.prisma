@@ -1,0 +1,145 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// NguoiDung
+model NguoiDung {
+  id          String   @id @default(uuid())
+  tenDangNhap String   @unique
+  matKhau     String
+  vaiTro      String   @default("USER")
+  nickname    String?
+  fullName    String?
+  ngayTao     DateTime @default(now())
+
+  // Relations
+  gioHangs           GioHang[]
+  donHangs           DonHang[]
+  diaChis            DiaChiNhanHang[]
+  chiTietHuyDonHangs ChiTietHuyDonHang[]
+}
+
+// DanhMuc
+model DanhMuc {
+  id         String   @id @default(uuid())
+  tenDanhMuc String   @unique
+  moTa       String?  @db.Text
+  ngayTao    DateTime @default(now())
+
+  // Relations
+  truyens Truyen[]
+}
+
+// Truyen
+model Truyen {
+  id           String   @id @default(uuid())
+  tenTruyen    String
+  hinhAnh      String
+  moTa       String?  @db.Text
+  theLoai      String
+  soTapHienTai Int      @default(0)
+  tacGia       String
+  ngayTao      DateTime @default(now())
+
+  maDanhMuc String
+  danhMuc   DanhMuc @relation(fields: [maDanhMuc], references: [id])
+
+  chiTietTruyens ChiTietTruyen[]
+}
+
+// ChiTietTruyen
+model ChiTietTruyen {
+  id           String @id @default(uuid())
+  tenTapTruyen String
+  hinhAnh      String
+  giaBan       Float
+  soTrang      Int
+  soLuongTon   Int    @default(0)
+  soLuongDaBan Int    @default(0)
+
+  maTruyen String
+  truyen   Truyen @relation(fields: [maTruyen], references: [id])
+
+  gioHangs GioHang[]
+  donHangs DonHang[]
+}
+
+// GioHang
+model GioHang {
+  id      String @id @default(uuid())
+  soLuong Int    @default(1)
+
+  userId    String
+  nguoiDung NguoiDung @relation(fields: [userId], references: [id])
+
+  maChiTietTruyen String
+  chiTietTruyen   ChiTietTruyen @relation(fields: [maChiTietTruyen], references: [id])
+}
+
+// MaGiamGia
+model MaGiamGia {
+  id          String   @id @default(uuid())
+  moTa       String?  @db.Text
+  loaiGiamGia String
+  soTienGiam  Float
+  soLuongDung Int      @default(0)
+  soLuotDung  Int      @default(0)
+  ngayTao     DateTime @default(now())
+  ngayKetThuc DateTime
+
+  donHangs DonHang[]
+}
+
+// DonHang
+model DonHang {
+  id                  String           @id @default(uuid())
+  soLuong             Int
+  tongTien            Float
+  trangThai           String           @default("PENDING")
+  phuongThucThanhToan String          // Phương thức thanh toán
+  ngayTao             DateTime         @default(now())
+
+  userId              String
+  nguoiDung           NguoiDung        @relation(fields: [userId], references: [id])
+
+  maChiTietTruyen     String
+  chiTietTruyen       ChiTietTruyen    @relation(fields: [maChiTietTruyen], references: [id])
+
+  maGiamGiaId         String?
+  maGiamGia           MaGiamGia?       @relation(fields: [maGiamGiaId], references: [id])
+  
+  chiTietHuyDonHangs  ChiTietHuyDonHang[]
+
+  maDiaChi            String?           // Thêm trường này để lưu địa chỉ
+}
+
+// DiaChiNhanHang
+model DiaChiNhanHang {
+  id           String @id @default(uuid())
+  diaChi       String
+  tenNguoiNhan String
+  soDienThoai  String
+
+  userId    String
+  nguoiDung NguoiDung @relation(fields: [userId], references: [id])
+}
+
+model ChiTietHuyDonHang {
+  id           String    @id @default(uuid())
+  isAccept     Int
+  reasonBack   String?
+  replyContent String?
+  replyAt      DateTime?
+  maDonHang    String
+  userId       String
+
+  DonHang   DonHang   @relation(fields: [maDonHang], references: [id])
+  NguoiDung NguoiDung @relation(fields: [userId], references: [id])
+}
